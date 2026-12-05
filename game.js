@@ -11,6 +11,8 @@ let trackPath = [];
 let trackSegs = [];
 
 /* ================== УТИЛИТЫ ================== */
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function fmtTime(ms) {
   if (ms == null || !isFinite(ms) || ms <= 0) return '—';
   const m = Math.floor(ms / 60000);
