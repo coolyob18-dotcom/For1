@@ -835,3 +835,28 @@ function applySetupEffects(setup) {
     brakeBalance: setup.brakeBias / 100
   };
 }
+/* ================== ДЛИНА ГОНКИ ================== */
+/* Переопределяем laps у трасс по длине + настройка */
+const TRACK_RACE_LAPS = {
+  /* Короткие (Монако, Австрия, Бразилия, Зандворт, Венгрия, Мексика) — 25–30 */
+  monaco: 28, austria: 30, brazil: 28, zandvoort: 26, hungary: 26, mexico: 26,
+  /* Средние (Мельбурн, Шанхай, Майами, Монреаль, Барселона, Сильверстоун, Баку, Сингапур, Остин, Катар, Абу-Даби, Хоккенхайм, Сепанг, Истанбул, Нюрбургринг) — 18–22 */
+  melbourne: 20, shanghai: 20, miami: 20, montreal: 20, barcelona: 20,
+  silverstone: 18, baku: 20, singapore: 20, austin: 20, qatar: 20,
+  abudhabi: 20, hockenheim: 20, sepang: 20, istanbul: 20, nurburgring: 20,
+  /* Длинные (Джидда, Сузука, Бахрейн, Спа, Монца, Мадрид) — 10–14 */
+  jeddah: 12, suzuka: 13, bahrain: 15, spa: 12, monza: 15, madrid: 12,
+  lasvegas: 14
+};
+
+/* Режим длины гонки (переключается в настройках) */
+const RACE_LENGTH_SETTINGS = { short: false };  // false = полная (по TRACK_RACE_LAPS), true = короткая
+const RACE_LENGTH_SHORT_MOD = 0.6;  // короткая = 60% от полной
+
+function getRaceLaps(trackId) {
+  const full = TRACK_RACE_LAPS[trackId] || TRACKS[trackId]?.laps || 15;
+  if (RACE_LENGTH_SETTINGS.short) {
+    return Math.max(6, Math.round(full * RACE_LENGTH_SHORT_MOD));
+  }
+  return full;
+}
