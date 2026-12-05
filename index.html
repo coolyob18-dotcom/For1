@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F1 Top-Down Career</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+
+  <!-- ================== HUD ГОНКИ ================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div><span data-i18n="lap">Круг</span>: <span id="hud-lap">0/0</span></div>
+      <div><span data-i18n="pos">Позиция</span>: <span id="hud-pos">1/22</span></div>
+      <div><span data-i18n="lastLap">Круг</span>: <span id="hud-time">—</span></div>
+      <div><span data-i18n="bestLap">Лучший</span>: <span id="hud-best">—</span></div>
+      <div id="hud-penalty" style="color:#ff4040;font-size:12px"></div>
+    </div>
+    <div class="hud-right">
+      <div><span data-i18n="speed">Скорость</span>: <span id="hud-speed">0</span> <span data-i18n="kmh">км/ч</span></div>
+      <div><span data-i18n="tyre">Шины</span>: <span id="hud-tyre" class="tyre-badge">M 100%</span></div>
+      <div id="hud-msg"></div>
+      <button id="btn-team-radio" style="pointer-events:auto;margin-top:6px;font-size:12px;padding:6px 10px;background:#ff2828">📻 Team Radio (R)</button>
+    </div>
+  </div>
+
+  <!-- ================== ЛЕВАЯ БАШНЯ ПОЗИЦИЙ ================== -->
+  <div id="position-tower" class="hidden"></div>
+
+  <!-- ================== LIVE TIMING (правая) ================== -->
+  <div id="live-timing" class="hidden">
+    <div class="lt-header">
+      <span>LIVE TIMING</span>
+      <span class="lt-weather" id="lt-weather">☀ DRY</span>
+    </div>
+    <table id="lt-table"></table>
+    <div id="lt-ticker"></div>
+  </div>
+
+  <!-- ================== РАДИО ================== -->
+  <div id="radio-box"></div>
+
+  <!-- ================== ГЛАВНОЕ МЕНЮ ================== -->
+  <div id="menu" class="screen">
+    <h1>F1 TOP-DOWN CAREER</h1>
+    <div class="lang-row">
+      <button class="lang-btn" data-lang="ru">RU</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+    <div id="menu-buttons"></div>
+  </div>
+
+  <!-- ================== СОЗДАНИЕ ПИЛОТА ================== -->
+  <div id="create" class="screen hidden">
+    <h2 data-i18n="createTitle">Создание пилота</h2>
+    <div class="form-col">
+      <label><span data-i18n="firstName">Имя</span> <input id="in-first" maxlength="16" placeholder="Max"></label>
+      <label><span data-i18n="lastName">Фамилия</span> <input id="in-last" maxlength="16" placeholder="Verstappen"></label>
+      <label><span data-i18n="nation">Национальность</span>
+        <select id="in-nation"></select>
+      </label>
+      <label><span data-i18n="age">Возраст</span>: 18</label>
+    </div>
+    <div class="btn-row">
+      <button id="btn-create-ok" data-i18n="startCareer">Начать карьеру</button>
+      <button id="btn-create-back" data-i18n="back">Назад</button>
+    </div>
+  </div>
+
+  <!-- ================== УИК-ЭНД ================== -->
+  <div id="weekend" class="screen hidden">
+    <h2 id="wk-title">Гран-при</h2>
+    <div id="wk-info" class="info-block"></div>
+    <div class="btn-row" id="wk-buttons"></div>
+  </div>
+
+  <!-- ================== НАСТРОЙКА БОЛИДА ================== -->
+  <div id="setup" class="screen hidden">
+    <h2 data-i18n="setup">Настройки болида</h2>
+    <div class="setup-block">
+      <label><span data-i18n="aero">Прижимная сила</span> <input type="range" id="set-aero" min="0" max="100" value="50"><span id="val-aero">50</span></label>
+      <label><span data-i18n="suspension">Жёсткость подвески</span> <input type="range" id="set-susp" min="0" max="100" value="50"><span id="val-susp">50</span></label>
+      <label><span data-i18n="brakeBias">Баланс тормозов</span> <input type="range" id="set-brake" min="0" max="100" value="50"><span id="val-brake">50</span></label>
+    </div>
+    <button id="btn-setup-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== ВЫБОР ШИН ================== -->
+  <div id="tyre-select" class="screen hidden">
+    <h2 data-i18n="chooseTyres">Выбор шин</h2>
+    <div id="tyre-options" class="tyre-options"></div>
+    <div class="btn-row">
+      <button id="btn-tyre-go" data-i18n="startRace">В гонку</button>
+      <button id="btn-tyre-back" data-i18n="back">Назад</button>
+    </div>
+  </div>
+
+  <!-- ================== ПИТ-МЕНЮ ================== -->
+  <div id="pit-quick" class="screen hidden" style="background:rgba(5,5,12,.75)">
+    <h3 data-i18n="selectTyre">Выберите шины</h3>
+    <div id="pit-tyre-buttons" class="btn-row"></div>
+  </div>
+
+  <!-- ================== ТАБЛИЦЫ ================== -->
+  <div id="tables" class="screen hidden">
+    <h2 data-i18n="standings">Турнирные таблицы</h2>
+    <div class="tables-wrap">
+      <div><h3 data-i18n="drivers">Личный зачёт</h3><table id="tbl-drivers"></table></div>
+      <div><h3 data-i18n="teams">Кубок конструкторов</h3><table id="tbl-teams"></table></div>
+    </div>
+    <button id="btn-tables-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== РЕЗУЛЬТАТЫ ================== -->
+  <div id="results" class="screen hidden">
+    <h2 id="res-title">Результаты</h2>
+    <table id="tbl-results"></table>
+    <button id="btn-results-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== СОЦСЕТИ ================== -->
+  <div id="social-screen" class="screen hidden">
+    <h2 id="social-title">Social Feed</h2>
+    <div class="social-feed" id="social-feed"></div>
+    <button id="btn-social-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== ЗАЛ СЛАВЫ ================== -->
+  <div id="hall-of-fame" class="screen hidden">
+    <h2 data-i18n="hof">Зал славы</h2>
+    <div class="tabs" id="hof-tabs">
+      <button data-tab="legends" class="tab active">Легенды</button>
+      <button data-tab="timeline" class="tab">Хронология</button>
+      <button data-tab="graduates" class="tab">Выпускники</button>
+    </div>
+    <div id="hof-content" style="width:100%;max-width:900px;max-height:420px;overflow-y:auto"></div>
+    <button id="btn-hof-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== ФИНАЛ КАРЬЕРЫ ================== -->
+  <div id="career-end" class="screen hidden">
+    <h2 id="ce-title">Карьера завершена</h2>
+    <div class="career-summary" id="ce-summary"></div>
+    <button id="btn-ce-ok" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== НАСТРОЙКИ ================== -->
+  <div id="settings" class="screen hidden">
+    <h2 data-i18n="settings">Настройки</h2>
+    <div class="settings-row">
+      <div>
+        <div class="sr-label" data-i18n="hardModeLabel">Жёсткий режим эфира / Цензура (18+)</div>
+        <div class="sr-sub" data-i18n="hardModeSub">Токсичные критики в соцсетях, мат по радио (***)</div>
+      </div>
+      <div class="toggle" id="toggle-hardmode"></div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="sr-label" data-i18n="raceLength">Длина гонки</div>
+        <div class="sr-sub" data-i18n="raceLengthSub">Короткая (10–15) / Полная (20–30 кругов)</div>
+      </div>
+      <div class="toggle" id="toggle-racelength"></div>
+    </div>
+    <button id="btn-settings-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== СЦЕНАРИИ ================== -->
+  <div id="scenarios" class="screen hidden">
+    <h2 data-i18n="scenario">Сценарии</h2>
+    <div id="scenario-list"></div>
+    <button id="btn-scen-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== ГАРАЖ ================== -->
+  <div id="garage" class="screen hidden">
+    <h2 data-i18n="garage">Гараж и тренировки</h2>
+    <div id="garage-info" class="info-block"></div>
+    <div class="btn-row" id="garage-buttons"></div>
+    <button id="btn-garage-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== СПОНСОРЫ ================== -->
+  <div id="sponsors" class="screen hidden">
+    <h2 data-i18n="sponsors">Спонсоры</h2>
+    <div id="sponsor-list"></div>
+    <button id="btn-sponsors-back" data-i18n="back">Назад</button>
+  </div>
+
+  <!-- ================== ПРЕСС-КОНФЕРЕНЦИЯ ================== -->
+  <div id="press-conf" class="screen hidden">
+    <h2 data-i18n="pressConf">Пресс-конференция</h2>
+    <div id="pc-question" style="font-size:18px;margin:20px;text-align:center"></div>
+    <div id="pc-answers" class="btn-row" style="flex-direction:column;gap:10px"></div>
+  </div>
+
+  <!-- ================== СОВЕТ FIA ================== -->
+  <div id="fia-council" class="screen hidden">
+    <h2 data-i18n="regulation">Совет FIA</h2>
+    <div style="max-width:600px;background:#15151f;padding:20px;border-radius:10px;line-height:1.7">
+      <p id="fia-intro" style="color:#ffd24a;font-weight:700"></p>
+      <p id="fia-body"></p>
+      <p id="fia-reaction" style="color:#9adcff"></p>
+      <p id="fia-outro" style="color:#6bff6b"></p>
+    </div>
+    <button id="btn-fia-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== ШЛЕМ ================== -->
+  <div id="helmet-editor" class="screen hidden">
+    <h2>Шлем пилота</h2>
+    <div id="helmet-options" style="background:#15151f;padding:20px;border-radius:10px;margin:10px"></div>
+    <button id="btn-helmet-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== ПОДИУМ ================== -->
+  <div id="podium" class="screen hidden">
+    <h2 data-i18n="podium">PODIUM</h2>
+    <canvas id="podium-canvas" width="960" height="400"></canvas>
+    <button id="btn-podium-ok" data-i18n="continue">Продолжить</button>
+  </div>
+
+  <!-- ================== ПОВТОР ================== -->
+  <div id="replay" class="screen hidden">
+    <h2 data-i18n="replay">Повтор</h2>
+    <canvas id="replay-canvas" width="960" height="600"></canvas>
+    <button id="btn-replay-back" data-i18n="back">Назад</button>
+  </div>
+
+</div>
+
+<!-- ================== ПОДКЛЮЧЕНИЕ СКРИПТОВ (строгий порядок) ================== -->
+<script src="data.js"></script>
+<script src="dialogues.js"></script>
+<script src="audio.js"></script>
+<script src="graphics.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
